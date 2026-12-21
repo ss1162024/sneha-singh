@@ -2,6 +2,10 @@ import { Menu, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { apiRequest, formatInr } from './lib/api.ts';
 import { subscribeAuthState } from './lib/firebase.ts';
+import {
+  createBundledStorefrontSnapshot,
+  type StorefrontSnapshotData,
+} from './lib/storefrontSnapshot.ts';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { CartPage, CheckoutPage } from './pages/CartCheckoutPages.tsx';
@@ -58,8 +62,12 @@ export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [needsAdminClaim, setNeedsAdminClaim] = useState(false);
 
-  const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [initialSnapshot] = useState<StorefrontSnapshotData>(() =>
+    createBundledStorefrontSnapshot(),
+  );
+  const [bootstrap, setBootstrap] = useState<BootstrapResponse>(initialSnapshot);
+  const [allProducts, setAllProducts] = useState<Product[]>(initialSnapshot.products);
+  const [dataSource, setDataSource] = useState<'preview' | 'live'>('preview');
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [cart, setCart] = useState<CartEntry[]>([]);
@@ -70,7 +78,7 @@ export default function App() {
     description: string;
   } | null>(null);
 
-  const [loadingStorefront, setLoadingStorefront] = useState(true);
+  const [loadingStorefront, setLoadingStorefront] = useState(false);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
@@ -88,31 +96,33 @@ export default function App() {
       const boot = await apiRequest<BootstrapResponse>('/api/store/bootstrap', { skipAuth: true });
       if (!mountedRef.current) return;
 
-      const bootProducts = Array.isArray(boot?.products) ? boot.products : [];
-      const normalizedBoot: BootstrapResponse = {
-        content: boot && typeof boot.content === 'object' && boot.content ? boot.content : {},
-        categories: Array.isArray(boot?.categories) ? boot.categories : [],
-        products: bootProducts,
-        featured: Array.isArray(boot?.featured) ? boot.featured : [],
-        newArrivals: Array.isArray(boot?.newArrivals) ? boot.newArrivals : [],
-        trending: Array.isArray(boot?.trending) ? boot.trending : [],
-        bestSellers: Array.isArray(boot?.bestSellers) ? boot.bestSellers : [],
-        activeCoupons: Array.isArray(boot?.activeCoupons) ? boot.activeCoupons : [],
-        summary: boot?.summary,
-      };
-      setBootstrap(normalizedBoot);
+      const liveCategories = Array.isArray(boot?.categories) ? boot.categories : [];
+      const liveProducts = Array.isArray(boot?.products) ? boot.products : [];
 
-      if (bootProducts.length > 0) {
-        setAllProducts(bootProducts);
-      } else {
-        apiRequest<{ products: Product[] }>('/api/store/products', { skipAuth: true })
-          .then((prods) => {
-            if (!mountedRef.current) return;
-            setAllProducts(Array.isArray(prods?.products) ? prods.products : []);
-          })
-          .catch(() => {
-            // Keep existing product list if secondary catalog fetch fails
-          });
+      if (liveCategories.length > 0 && liveProducts.length > 0) {
+        const normalizedBoot: BootstrapResponse = {
+          content: boot && typeof boot.content === 'object' && boot.content ? boot.content : initialSnapshot.content,
+          categories: liveCategories,
+          products: liveProducts,
+          featured: Array.isArray(boot?.featured) ? boot.featured : liveProducts.filter((p) => p.isFeatured).slice(0, 6),
+          newArrivals: Array.isArray(boot?.newArrivals) ? boot.newArrivals : liveProducts.filter((p) => p.isNewArrival).slice(0, 6),
+          trending: Array.isArray(boot?.trending) ? boot.trending : liveProducts.filter((p) => p.isTrending).slice(0, 6),
+          bestSellers: Array.isArray(boot?.bestSellers) ? boot.bestSellers : liveProducts.filter((p) => p.isBestSeller).slice(0, 6),
+          activeCoupons:
+            Array.isArray(boot?.activeCoupons) && boot.activeCoupons.length > 0
+              ? boot.activeCoupons
+              : initialSnapshot.activeCoupons,
+          summary: boot?.summary ?? initialSnapshot.summary,
+        };
+        setBootstrap(normalizedBoot);
+        setAllProducts(liveProducts);
+        setDataSource('live');
+      } else if (liveCategories.length > 0) {
+        setBootstrap((prev) => ({
+          ...prev,
+          content: boot && typeof boot.content === 'object' && boot.content ? boot.content : prev.content,
+          categories: liveCategories,
+        }));
       }
     } catch (err) {
       if (!mountedRef.current) return;
@@ -514,15 +524,17 @@ export default function App() {
       </header>
 
       {loadError && (
-        <div className="bg-[#800020] text-[#FFF8ED] text-xs px-4 py-2.5">
+        <div className="bg-[#F4EBDD] border-b border-[#C5A253]/60 text-[#5C1020] text-xs px-4 py-2">
           <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-3">
-            <span>{loadError}</span>
+            <span>
+              Displaying bundled traditional wear catalog preview. Live database sync unavailable.
+            </span>
             <button
               type="button"
               onClick={() => loadStorefront(1)}
-              className="border border-[#FFF8ED]/70 px-3 py-1 text-[11px] font-medium hover:bg-[#FFF8ED] hover:text-[#800020] transition-colors"
+              className="border border-[#800020] px-2.5 py-0.5 text-[11px] font-medium text-[#800020] hover:bg-[#800020] hover:text-[#FFF8ED] transition-colors"
             >
-              Retry
+              Retry Live Sync
             </button>
           </div>
         </div>
@@ -532,17 +544,18 @@ export default function App() {
       <main className="flex-1">
         {route === 'home' && (
           <HomePage
-            content={bootstrap?.content ?? {}}
-            categories={bootstrap?.categories ?? []}
-            products={allProducts.length > 0 ? allProducts : (bootstrap?.products ?? [])}
-            featured={bootstrap?.featured ?? []}
-            newArrivals={bootstrap?.newArrivals ?? []}
-            trending={bootstrap?.trending ?? []}
-            bestSellers={bootstrap?.bestSellers ?? []}
-            activeCoupons={bootstrap?.activeCoupons ?? []}
-            summary={bootstrap?.summary}
+            content={bootstrap.content}
+            categories={bootstrap.categories}
+            products={allProducts}
+            featured={bootstrap.featured}
+            newArrivals={bootstrap.newArrivals}
+            trending={bootstrap.trending}
+            bestSellers={bootstrap.bestSellers}
+            activeCoupons={bootstrap.activeCoupons ?? []}
+            summary={bootstrap.summary}
+            dataSource={dataSource}
             wishlistIds={wishlistIds}
-            loading={loadingStorefront && !bootstrap}
+            loading={loadingStorefront && allProducts.length === 0}
             loadError={loadError}
             onRetry={() => loadStorefront(1)}
             onNavigateShop={navigateShop}

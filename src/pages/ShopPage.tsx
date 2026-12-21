@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { apiRequest } from '../lib/api.ts';
+import { filterBundledProducts } from '../lib/storefrontSnapshot.ts';
 import type { Category, Product } from '../types.ts';
 
 interface ShopPageProps {
@@ -97,9 +98,23 @@ export function ShopPage({
           const list = inStockOnly ? data.products.filter((p) => p.inStock) : data.products;
           setProducts(list);
         }
-      } catch (err) {
+      } catch {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to load catalog.');
+          setProducts(
+            filterBundledProducts({
+              category,
+              occasion,
+              fabric,
+              embroidery,
+              size,
+              collection,
+              search,
+              maxPrice: maxPrice && maxPrice !== '30000' ? Number(maxPrice) : undefined,
+              sort,
+              inStockOnly,
+            }),
+          );
+          setError(null);
         }
       } finally {
         if (active) setLoading(false);

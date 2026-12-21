@@ -1,6 +1,12 @@
 import { ArrowRight, Check, CheckCircle2, Copy, Search, ShoppingBag } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ProductCard } from '../components/ProductCard.tsx';
+import {
+  EMBROIDERY_CRAFT_GUIDE,
+  HERITAGE_FABRICS_GUIDE,
+  OCCASION_STYLING_MATRIX,
+  SUIT_SILHOUETTE_GUIDE,
+} from '../data/catalogData.ts';
 import { apiRequest, formatInr } from '../lib/api.ts';
 import type { Category, Product, StoreCoupon, StorefrontSummary } from '../types.ts';
 
@@ -14,6 +20,7 @@ interface HomePageProps {
   bestSellers: Product[];
   activeCoupons: StoreCoupon[];
   summary?: StorefrontSummary;
+  dataSource?: 'preview' | 'live';
   wishlistIds: number[];
   loading?: boolean;
   loadError?: string | null;
@@ -35,6 +42,7 @@ export function HomePage({
   bestSellers,
   activeCoupons,
   summary,
+  dataSource = 'live',
   wishlistIds,
   loading = false,
   loadError = null,
@@ -48,6 +56,7 @@ export function HomePage({
   const [showcaseTab, setShowcaseTab] = useState<'featured' | 'new' | 'trending' | 'bestsellers'>(
     'featured',
   );
+  const [craftTab, setCraftTab] = useState<'fabrics' | 'embroidery'>('fabrics');
   const [directorySearch, setDirectorySearch] = useState('');
   const [directoryCategory, setDirectoryCategory] = useState('all');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -153,6 +162,9 @@ export function HomePage({
     }
   }
 
+  const activeCraftItems =
+    craftTab === 'fabrics' ? HERITAGE_FABRICS_GUIDE : EMBROIDERY_CRAFT_GUIDE;
+
   return (
     <div className="space-y-16 pb-20">
       {/* Typographic Storefront Hero */}
@@ -172,7 +184,7 @@ export function HomePage({
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#292323]/80">
                 {content['hero_subtitle'] ||
-                  'From hand-embroidered Banarasi salwar suits and 24-kali Anarkalis to bespoke bridal ensembles, every YOUNIQUE VASTRA garment honors India’s regional textile mastery.'}
+                  'From hand-embroidered Banarasi salwar suits, Punjabi Patiala ensembles, and 24-kali Anarkalis to bespoke bridal suits, every YOUNIQUE VASTRA garment honors India’s regional textile mastery.'}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -186,10 +198,17 @@ export function HomePage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigateShop({ category: 'wedding-bridal-collection' })}
+                  onClick={() => onNavigateShop({ category: 'salwar-suit-sets' })}
                   className="inline-flex items-center gap-2 border border-[#800020] px-7 py-3.5 text-sm font-medium text-[#800020] hover:bg-[#800020]/5 transition-colors whitespace-nowrap"
                 >
-                  <span>Wedding &amp; Bridal Edit</span>
+                  <span>Salwar Suit Sets</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateShop({ category: 'wedding-bridal-collection' })}
+                  className="inline-flex items-center gap-2 border border-[#C5A253] px-6 py-3.5 text-sm font-medium text-[#5C1020] hover:bg-[#F4EBDD] transition-colors whitespace-nowrap"
+                >
+                  <span>Bridal &amp; Wedding</span>
                 </button>
               </div>
             </div>
@@ -197,13 +216,15 @@ export function HomePage({
             {/* Live Storefront Snapshot Panel */}
             <div className="lg:col-span-5 flex flex-col justify-between border border-[#C5A253]/60 bg-[#F4EBDD] p-7">
               <div className="flex items-center justify-between text-xs text-[#5C1020]/80 border-b border-[#C5A253]/40 pb-3">
-                <span className="font-semibold tracking-wide uppercase">Live Storefront Data</span>
-                <span className="font-mono-tabular">Text-First Edition</span>
+                <span className="font-semibold tracking-wide uppercase">Storefront Data</span>
+                <span className="font-mono-tabular">
+                  {dataSource === 'live' ? 'Live Catalog' : 'Catalog Preview'}
+                </span>
               </div>
 
               <div className="my-6 space-y-5">
                 <p className="font-serif-display text-2xl font-semibold text-[#5C1020]">
-                  Current Catalog Snapshot
+                  Traditional Wear Inventory Snapshot
                 </p>
 
                 <div className="grid grid-cols-2 gap-4 pt-2 border-t border-[#C5A253]/40 text-xs">
@@ -214,7 +235,7 @@ export function HomePage({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#292323]/65 uppercase tracking-wide">Active Styles</p>
+                    <p className="text-[#292323]/65 uppercase tracking-wide">Active Suits</p>
                     <p className="mt-1 font-serif-display text-2xl font-semibold text-[#292323] tabular-nums">
                       {loading ? '—' : computedSummary.totalProducts}
                     </p>
@@ -237,12 +258,12 @@ export function HomePage({
 
                 <div className="grid grid-cols-2 gap-4 pt-3 text-xs text-[#292323]/80 border-t border-[#C5A253]/40">
                   <div>
-                    <p className="font-semibold text-[#5C1020]">Pan-India Dispatch</p>
-                    <p className="mt-0.5">48-hr dispatch · Free above ₹2,999</p>
+                    <p className="font-semibold text-[#5C1020]">Size Architecture</p>
+                    <p className="mt-0.5">XS to XXL with alteration margins</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-[#5C1020]">Verified Checkout</p>
-                    <p className="mt-0.5">Online Payment &amp; COD enabled</p>
+                    <p className="font-semibold text-[#5C1020]">Pan-India Dispatch</p>
+                    <p className="mt-0.5">48-hr dispatch · Free above ₹2,999</p>
                   </div>
                 </div>
               </div>
@@ -271,21 +292,19 @@ export function HomePage({
             <div className="space-y-0.5">
               <p className="text-[#292323]/60 uppercase tracking-wider">Collections</p>
               <p className="text-sm font-semibold text-[#292323] tabular-nums">
-                {loading ? 'Loading...' : `${computedSummary.totalCategories} Core Categories`}
+                {computedSummary.totalCategories} Core Categories
               </p>
             </div>
             <div className="space-y-0.5">
               <p className="text-[#292323]/60 uppercase tracking-wider">Garments</p>
               <p className="text-sm font-semibold text-[#292323] tabular-nums">
-                {loading ? 'Loading...' : `${computedSummary.totalProducts} Active Designs`}
+                {computedSummary.totalProducts} Active Designs
               </p>
             </div>
             <div className="space-y-0.5">
               <p className="text-[#292323]/60 uppercase tracking-wider">Price Band</p>
               <p className="text-sm font-semibold text-[#292323] tabular-nums">
-                {loading ||
-                computedSummary.minPriceInr === null ||
-                computedSummary.maxPriceInr === null
+                {computedSummary.minPriceInr === null || computedSummary.maxPriceInr === null
                   ? '—'
                   : `${formatInr(computedSummary.minPriceInr)} – ${formatInr(computedSummary.maxPriceInr)}`}
               </p>
@@ -293,15 +312,13 @@ export function HomePage({
             <div className="space-y-0.5">
               <p className="text-[#292323]/60 uppercase tracking-wider">Active Privileges</p>
               <p className="text-sm font-semibold text-[#800020] tabular-nums">
-                {loading ? 'Loading...' : `${computedSummary.activeCouponCount} Coupon Offers`}
+                {computedSummary.activeCouponCount} Coupon Offers
               </p>
             </div>
             <div className="space-y-0.5 col-span-2 sm:col-span-1">
               <p className="text-[#292323]/60 uppercase tracking-wider">Fabrics &amp; Occasions</p>
               <p className="text-sm font-semibold text-[#292323] tabular-nums">
-                {loading
-                  ? 'Loading...'
-                  : `${computedSummary.fabrics.length} Fabrics · ${computedSummary.occasions.length} Occasions`}
+                {computedSummary.fabrics.length} Fabrics · {computedSummary.occasions.length} Occasions
               </p>
             </div>
           </div>
@@ -328,77 +345,43 @@ export function HomePage({
           </button>
         </div>
 
-        {categories.length === 0 ? (
-          loading ? (
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="border border-[#E8DCC8] bg-[#FFFDF9] p-6 space-y-3 animate-pulse"
-                >
-                  <div className="h-3 w-20 bg-[#E8DCC8]" />
-                  <div className="h-6 w-2/3 bg-[#E8DCC8]" />
-                  <div className="h-4 w-full bg-[#F4EBDD]" />
-                  <div className="h-4 w-5/6 bg-[#F4EBDD]" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/75 space-y-3">
-              <p>
-                {loadError ||
-                  'Categories are currently unavailable. Please retry once the server connects to the database.'}
-              </p>
-              {onRetry && (
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="border border-[#800020] px-5 py-2 text-xs font-medium text-[#800020] hover:bg-[#800020] hover:text-[#FFF8ED] transition-colors"
-                >
-                  Retry Loading Catalog
-                </button>
-              )}
-            </div>
-          )
-        ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat, idx) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => onNavigateShop({ category: cat.slug })}
-                className="group flex flex-col justify-between border border-[#E8DCC8] bg-[#FFFDF9] p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#800020]"
-              >
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#800020]">
-                    <span className="font-mono-tabular">0{idx + 1}.</span>
-                    <span className="tabular-nums text-[#292323]/70">
-                      {typeof cat.productCount === 'number'
-                        ? `${cat.productCount} ${cat.productCount === 1 ? 'Style' : 'Styles'}`
-                        : 'Explore Category'}
-                    </span>
-                  </div>
-                  <h3 className="mt-3 font-serif-display text-2xl font-semibold text-[#292323] group-hover:text-[#800020] transition-colors">
-                    {cat.name}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#292323]/75">
-                    {cat.description}
-                  </p>
-                </div>
-                <div className="mt-6 pt-3 border-t border-[#E8DCC8]/70 flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[#800020] inline-flex items-center gap-1.5">
-                    Browse <ArrowRight className="h-3.5 w-3.5" />
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((cat, idx) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onNavigateShop({ category: cat.slug })}
+              className="group flex flex-col justify-between border border-[#E8DCC8] bg-[#FFFDF9] p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#800020]"
+            >
+              <div>
+                <div className="flex items-center justify-between text-xs text-[#800020]">
+                  <span className="font-mono-tabular">0{idx + 1}.</span>
+                  <span className="tabular-nums text-[#292323]/70">
+                    {typeof cat.productCount === 'number'
+                      ? `${cat.productCount} ${cat.productCount === 1 ? 'Style' : 'Styles'}`
+                      : 'Explore Category'}
                   </span>
-                  {cat.minPriceInr != null && (
-                    <span className="text-[#292323]/70 tabular-nums">
-                      From {formatInr(cat.minPriceInr)}
-                    </span>
-                  )}
                 </div>
-              </button>
-            ))}
-          </div>
-        )}
+                <h3 className="mt-3 font-serif-display text-2xl font-semibold text-[#292323] group-hover:text-[#800020] transition-colors">
+                  {cat.name}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#292323]/75">
+                  {cat.description}
+                </p>
+              </div>
+              <div className="mt-6 pt-3 border-t border-[#E8DCC8]/70 flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[#800020] inline-flex items-center gap-1.5">
+                  Browse <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+                {cat.minPriceInr != null && (
+                  <span className="text-[#292323]/70 tabular-nums">
+                    From {formatInr(cat.minPriceInr)}
+                  </span>
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* Featured / New Arrivals / Trending / Best Sellers */}
@@ -409,7 +392,7 @@ export function HomePage({
               Seasonal Atelier Selection
             </p>
             <h2 className="mt-1 font-serif-display text-3xl font-semibold text-[#292323]">
-              Signature Collections
+              Signature Suit Collections
             </h2>
           </div>
 
@@ -438,51 +421,83 @@ export function HomePage({
           </div>
         </div>
 
-        {activeProducts.length === 0 ? (
-          loading ? (
-            <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="border border-[#E8DCC8] bg-[#FFFDF9] animate-pulse">
-                  <div className="aspect-[4/3] bg-[#F4EBDD] border-b border-[#E8DCC8]" />
-                  <div className="p-5 space-y-3">
-                    <div className="h-3 w-1/2 bg-[#E8DCC8]" />
-                    <div className="h-5 w-4/5 bg-[#E8DCC8]" />
-                    <div className="h-4 w-1/3 bg-[#F4EBDD]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/75 space-y-3">
-              <p>
-                {loadError ||
-                  'No products loaded yet. Confirm the full-stack server and database are running, then retry.'}
+        <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {activeProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              isWishlisted={wishlistIds.includes(product.id)}
+              onOpenProduct={onOpenProduct}
+              onToggleWishlist={onToggleWishlist}
+              onQuickAdd={onQuickAdd}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Traditional Wear Suit Silhouette Guide */}
+      <section className="border-y border-[#E8DCC8] bg-[#FFFDF9]">
+        <div className="mx-auto max-w-7xl px-6 py-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E8DCC8] pb-5">
+            <div>
+              <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#800020]">
+                Sartorial Directory
               </p>
-              {onRetry && (
+              <h2 className="mt-1 font-serif-display text-3xl font-semibold text-[#292323]">
+                Traditional Indian Suit Silhouettes
+              </h2>
+            </div>
+            <p className="text-xs text-[#292323]/70 max-w-md sm:text-right">
+              Compare cut, trouser drape, fabric pairings, and ideal dupatta styling across our six
+              classic ethnic suit forms.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {SUIT_SILHOUETTE_GUIDE.map((item) => (
+              <div
+                key={item.name}
+                className="border border-[#E8DCC8] bg-[#FFF8ED] p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  <h3 className="font-serif-display text-2xl font-semibold text-[#5C1020]">
+                    {item.name}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#292323]/80">{item.cutAndDrape}</p>
+                  <dl className="pt-3 border-t border-[#E8DCC8] space-y-2 text-xs">
+                    <div>
+                      <dt className="font-semibold text-[#292323] uppercase tracking-wide">
+                        Signature Fabrics
+                      </dt>
+                      <dd className="text-[#292323]/75">{item.signatureFabrics}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-[#292323] uppercase tracking-wide">
+                        Dupatta Pairing
+                      </dt>
+                      <dd className="text-[#292323]/75">{item.dupattaPairing}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-[#292323] uppercase tracking-wide">
+                        Best Occasions
+                      </dt>
+                      <dd className="text-[#292323]/75">{item.bestOccasions}</dd>
+                    </div>
+                  </dl>
+                </div>
+
                 <button
                   type="button"
-                  onClick={onRetry}
-                  className="border border-[#800020] px-5 py-2 text-xs font-medium text-[#800020] hover:bg-[#800020] hover:text-[#FFF8ED] transition-colors"
+                  onClick={() => onNavigateShop({ category: item.categorySlug })}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#800020] hover:text-[#5C1020]"
                 >
-                  Retry Loading Products
+                  <span>Shop {item.name.split(' ')[0]} Edit</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
-              )}
-            </div>
-          )
-        ) : (
-          <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {activeProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                isWishlisted={wishlistIds.includes(product.id)}
-                onOpenProduct={onOpenProduct}
-                onToggleWishlist={onToggleWishlist}
-                onQuickAdd={onQuickAdd}
-              />
+              </div>
             ))}
           </div>
-        )}
+        </div>
       </section>
 
       {/* Active Promotional Offers & Coupon Privileges */}
@@ -538,12 +553,12 @@ export function HomePage({
         </section>
       )}
 
-      {/* Complete Live Storefront Catalog Directory */}
+      {/* Complete Storefront Catalog Directory */}
       <section className="mx-auto max-w-7xl px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 border-b border-[#E8DCC8] pb-5">
           <div>
             <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#800020]">
-              Live Inventory Index
+              {dataSource === 'live' ? 'Live Inventory Index' : 'Catalog Preview Index'}
             </p>
             <h2 className="mt-1 font-serif-display text-3xl font-semibold text-[#292323]">
               Complete Storefront Catalog ({filteredDirectory.length})
@@ -557,7 +572,7 @@ export function HomePage({
                 type="text"
                 value={directorySearch}
                 onChange={(e) => setDirectorySearch(e.target.value)}
-                placeholder="Search SKU, garment, fabric..."
+                placeholder="Search SKU, suit, fabric..."
                 className="w-full sm:w-64 border border-[#C5A253]/70 bg-[#FFFDF9] pl-9 pr-3 py-2 text-xs text-[#292323] placeholder:text-[#292323]/45 focus:outline-2 focus:outline-[#800020]"
               />
             </div>
@@ -578,11 +593,7 @@ export function HomePage({
           </div>
         </div>
 
-        {loading && products.length === 0 ? (
-          <div className="mt-6 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/70 animate-pulse">
-            Loading live storefront catalog data...
-          </div>
-        ) : filteredDirectory.length === 0 ? (
+        {filteredDirectory.length === 0 ? (
           <div className="mt-6 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/75 space-y-3">
             <p>
               {products.length === 0
@@ -601,7 +612,7 @@ export function HomePage({
           </div>
         ) : (
           <div className="mt-6 overflow-x-auto border border-[#E8DCC8] bg-[#FFFDF9]">
-            <table className="w-full min-w-[820px] text-left text-xs">
+            <table className="w-full min-w-[840px] text-left text-xs">
               <thead className="bg-[#F4EBDD] border-b border-[#E8DCC8] text-[11px] uppercase tracking-wider text-[#5C1020]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">SKU</th>
@@ -647,11 +658,7 @@ export function HomePage({
                       </td>
                       <td
                         className={`py-3.5 px-4 text-right tabular-nums whitespace-nowrap font-medium ${
-                          p.totalStock === 0
-                            ? 'text-[#800020]'
-                            : p.totalStock <= 25
-                              ? 'text-[#800020]'
-                              : 'text-[#1F4E3D]'
+                          p.totalStock <= 25 ? 'text-[#800020]' : 'text-[#1F4E3D]'
                         }`}
                       >
                         {p.totalStock} pcs
@@ -693,6 +700,113 @@ export function HomePage({
             </table>
           </div>
         )}
+      </section>
+
+      {/* Occasion Styling Matrix */}
+      <section className="mx-auto max-w-7xl px-6">
+        <div className="border-b border-[#E8DCC8] pb-5">
+          <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#800020]">
+            Ceremonial Dressing Guide
+          </p>
+          <h2 className="mt-1 font-serif-display text-3xl font-semibold text-[#292323]">
+            Suit Selection by Occasion
+          </h2>
+        </div>
+
+        <div className="mt-6 overflow-x-auto border border-[#E8DCC8] bg-[#FFFDF9]">
+          <table className="w-full min-w-[720px] text-left text-xs">
+            <thead className="bg-[#5C1020] text-[#FFF8ED] text-[11px] uppercase tracking-wider">
+              <tr>
+                <th className="py-3 px-4 font-semibold">Occasion</th>
+                <th className="py-3 px-4 font-semibold">Recommended Suit Silhouette</th>
+                <th className="py-3 px-4 font-semibold">Preferred Fabrics</th>
+                <th className="py-3 px-4 font-semibold">Embroidery &amp; Craft</th>
+                <th className="py-3 px-4 font-semibold text-right">Indicative Range</th>
+                <th className="py-3 px-4 font-semibold text-right">Explore</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E8DCC8]/70">
+              {OCCASION_STYLING_MATRIX.map((row) => (
+                <tr key={row.occasion} className="hover:bg-[#FFF8ED] transition-colors">
+                  <td className="py-3.5 px-4 font-serif-display text-base font-semibold text-[#5C1020] whitespace-nowrap">
+                    {row.occasion}
+                  </td>
+                  <td className="py-3.5 px-4 text-[#292323]/85">{row.recommendedSuit}</td>
+                  <td className="py-3.5 px-4 text-[#292323]/80">{row.preferredFabrics}</td>
+                  <td className="py-3.5 px-4 text-[#292323]/75">{row.craftWeight}</td>
+                  <td className="py-3.5 px-4 text-right font-semibold text-[#292323] tabular-nums whitespace-nowrap">
+                    {row.typicalRange}
+                  </td>
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => onNavigateShop({ occasion: row.filterOccasion })}
+                      className="text-[#800020] font-semibold underline underline-offset-4 hover:text-[#5C1020]"
+                    >
+                      Shop Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Regional Handloom Fabrics & Heritage Embroidery Dictionary */}
+      <section className="mx-auto max-w-7xl px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 border-b border-[#E8DCC8] pb-5">
+          <div>
+            <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#800020]">
+              Textile Heritage &amp; Care
+            </p>
+            <h2 className="mt-1 font-serif-display text-3xl font-semibold text-[#292323]">
+              Weaves &amp; Embroidery Encyclopedia
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-1 bg-[#F4EBDD] p-1 border border-[#E8DCC8] self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setCraftTab('fabrics')}
+              className={`px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                craftTab === 'fabrics'
+                  ? 'bg-[#800020] text-[#FFF8ED]'
+                  : 'text-[#292323]/75 hover:text-[#292323]'
+              }`}
+            >
+              Regional Fabrics ({HERITAGE_FABRICS_GUIDE.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCraftTab('embroidery')}
+              className={`px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                craftTab === 'embroidery'
+                  ? 'bg-[#800020] text-[#FFF8ED]'
+                  : 'text-[#292323]/75 hover:text-[#292323]'
+              }`}
+            >
+              Embroidery Crafts ({EMBROIDERY_CRAFT_GUIDE.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {activeCraftItems.map((craft) => (
+            <div key={craft.name} className="border border-[#E8DCC8] bg-[#FFFDF9] p-6 space-y-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-[#800020] font-medium">
+                {craft.origin}
+              </p>
+              <h3 className="font-serif-display text-2xl font-semibold text-[#292323]">
+                {craft.name}
+              </h3>
+              <p className="text-sm text-[#292323]/80 leading-relaxed">{craft.textureAndWeight}</p>
+              <p className="pt-3 border-t border-[#E8DCC8] text-xs text-[#5C1020]">
+                <span className="font-semibold">Care Note:</span> {craft.careNote}
+              </p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Wedding & Brand Philosophy + Testimonials */}

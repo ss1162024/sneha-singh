@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Heart, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest, formatInr } from '../lib/api.ts';
+import { findBundledProductBySlug } from '../lib/storefrontSnapshot.ts';
 import type { AuthUser, Product, ProductReview } from '../types.ts';
 
 interface ProductDetailPageProps {
@@ -54,7 +55,18 @@ export function ProductDetailPage({
           if (data.product.sizes[0]) setSelectedSize(data.product.sizes[0]);
         }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load product.');
+        if (active) {
+          const fallback = findBundledProductBySlug(slug);
+          if (fallback) {
+            setProduct(fallback);
+            setReviews([]);
+            if (fallback.colors[0]) setSelectedColor(fallback.colors[0].name);
+            if (fallback.sizes[0]) setSelectedSize(fallback.sizes[0]);
+            setError(null);
+          } else {
+            setError(err instanceof Error ? err.message : 'Unable to load product.');
+          }
+        }
       } finally {
         if (active) setLoading(false);
       }
