@@ -90,8 +90,8 @@ export function RdReportPage() {
               02. Brand Overview
             </h2>
             <p>
-              <strong>Positioning:</strong> Accessible Luxury & Contemporary Indian Heritage Wear
-              spanning daily office kurtas (₹2,990–₹4,500) to bridal couture suits (₹12,000–₹25,000).
+              <strong>Positioning:</strong> Accessible Heritage Indian Suits spanning daily office
+              and cotton suits (₹1,500–₹2,490) to festive and Anarkali suits (₹2,890–₹5,000).
             </p>
             <p>
               <strong>Vision & Mission:</strong> Deliver culturally rooted silhouettes with reliable
@@ -191,8 +191,8 @@ export function RdReportPage() {
                   <tr className="bg-[#FFF8ED]">
                     <td className="p-3 font-semibold text-[#800020]">YOUNIQUE VASTRA</td>
                     <td className="p-3">Heritage-to-Modern D2C House</td>
-                    <td className="p-3">Suits, Kameez, Anarkalis, Gowns, Bridal</td>
-                    <td className="p-3">Unified daily-to-bridal depth with fabric & craft transparency</td>
+                    <td className="p-3">Salwar Suits, Kameez, Anarkali Suits</td>
+                    <td className="p-3">Suit-only focus (₹1,500–₹5,000) with fabric &amp; craft transparency</td>
                   </tr>
                 </tbody>
               </table>
@@ -228,11 +228,11 @@ export function RdReportPage() {
               06. Product Research
             </h2>
             <p>
-              Catalog research balances high-velocity repeat categories (Salwar Suit Sets and
-              Office Kurtas) with high-margin occasion pieces (24-Kali Anarkalis, Indo-Western
-              Designer Gowns, and Silk Velvet Bridal Suits). Key purchasing drivers identified for
-              D2C apparel include transparent weave disclosures, inclusive XS–XXL grading with
-              seam allowance, and clear dry-clean vs gentle-wash care guidance.
+              Catalog research focuses exclusively on traditional Indian suits—balancing everyday
+              salwar suit sets and office suits (₹1,500–₹2,490) with festive embroidered salwar
+              kameez and flared Anarkali suits (₹2,890–₹5,000). Key purchasing drivers include
+              transparent weave disclosures, inclusive XS–XXL grading with seam allowance, and clear
+              dry-clean vs gentle-wash care guidance.
             </p>
           </section>
 

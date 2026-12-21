@@ -28,7 +28,7 @@ export function CartPage({
   const subtotalInr = items.reduce((acc, item) => acc + item.unitPriceInr * item.quantity, 0);
   const discountInr = appliedCoupon ? Math.min(appliedCoupon.discountInr, subtotalInr) : 0;
   const netAfterDiscount = Math.max(0, subtotalInr - discountInr);
-  const shippingInr = items.length === 0 ? 0 : netAfterDiscount >= 2999 ? 0 : 149;
+  const shippingInr = items.length === 0 ? 0 : netAfterDiscount >= 2499 ? 0 : 149;
   const totalInr = netAfterDiscount + shippingInr;
 
   async function handleCouponSubmit(e: React.FormEvent) {
@@ -74,7 +74,7 @@ export function CartPage({
         <div className="mt-12 border border-[#E8DCC8] bg-[#FFFDF9] p-12 text-center max-w-xl mx-auto">
           <h2 className="font-serif-display text-2xl text-[#292323]">Your shopping bag is empty</h2>
           <p className="mt-2 text-sm text-[#292323]/70">
-            Explore our salwar suit sets, Anarkalis, and bridal ensembles to begin your order.
+            Explore our salwar suit sets, salwar kameez, and Anarkali suits to begin your order.
           </p>
           <button
             type="button"
@@ -148,7 +148,7 @@ export function CartPage({
 
             <form onSubmit={handleCouponSubmit} className="space-y-2">
               <label className="block text-xs font-medium text-[#292323]/80">
-                Promotional Coupon (Try: VASTRA10, FESTIVE500, BRIDAL15)
+                Promotional Coupon (Try: VASTRA10, FESTIVE500, SUIT15)
               </label>
               <div className="flex gap-2">
                 <input
@@ -280,7 +280,7 @@ export function CheckoutPage({
   const discountInr = appliedCoupon ? Math.min(appliedCoupon.discountInr, subtotalInr) : 0;
   const netAfterDiscount = Math.max(0, subtotalInr - discountInr);
   const shippingInr =
-    deliveryOption === 'express' ? 249 : netAfterDiscount >= 2999 ? 0 : 149;
+    deliveryOption === 'express' ? 249 : netAfterDiscount >= 2499 ? 0 : 149;
   const totalInr = netAfterDiscount + shippingInr;
 
   async function handlePlaceOrder(e: React.FormEvent) {
@@ -734,7 +734,7 @@ export function CheckoutPage({
                 >
                   <p className="font-semibold text-sm text-[#292323]">Standard Courier (4–6 Days)</p>
                   <p className="mt-1 text-[#292323]/70">
-                    {netAfterDiscount >= 2999 ? 'Complimentary above ₹2,999' : '₹149 flat shipping'}
+                    {netAfterDiscount >= 2499 ? 'Complimentary above ₹2,499' : '₹149 flat shipping'}
                   </p>
                 </button>
                 <button

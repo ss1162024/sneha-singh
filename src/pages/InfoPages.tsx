@@ -23,8 +23,8 @@ export function AboutPage() {
         <div className="border border-[#E8DCC8] bg-[#FFFDF9] p-7 space-y-3">
           <h2 className="font-serif-display text-2xl font-semibold text-[#5C1020]">Our Vision</h2>
           <p className="text-sm leading-relaxed text-[#292323]/80">
-            To become India’s most trusted direct-to-consumer destination for occasion, bridal, and
-            everyday ethnic ensembles—celebrating artisanal weaves without opaque boutique markups.
+            To become India’s most trusted direct-to-consumer destination for festive, office, and
+            everyday traditional Indian suits priced between ₹1,500 and ₹5,000.
           </p>
         </div>
         <div className="border border-[#E8DCC8] bg-[#FFFDF9] p-7 space-y-3">
@@ -32,7 +32,7 @@ export function AboutPage() {
           <p className="text-sm leading-relaxed text-[#292323]/80">
             To deliver breathable fabrics, inclusive XS–XXL grading, transparent fabric and craft
             provenance, and dependable Pan-India fulfillment for every milestone from daily workwear
-            to bridal ceremonies.
+            to festive celebrations.
           </p>
         </div>
       </div>
@@ -121,8 +121,8 @@ export function ContactPage() {
             Contact YOUNIQUE VASTRA
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#292323]/80">
-            Reach our styling and customer care desk for bridal customization, bulk wedding family
-            orders, size consultations, or order support.
+            Reach our styling and customer care desk for suit sizing guidance, bulk festive
+            orders, fabric enquiries, or order support.
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export function ContactPage() {
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Bridal appointment / Sizing / Order"
+              placeholder="Suit sizing / Bulk order / Order support"
               className="mt-1 w-full border border-[#E8DCC8] bg-[#FFF8ED] px-3 py-2.5 text-sm"
             />
           </div>

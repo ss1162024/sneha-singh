@@ -33,7 +33,7 @@ const FABRICS = [
   'Handloom Cotton',
 ];
 
-const OCCASIONS = ['Festive', 'Wedding', 'Party & Evening', 'Daily & Office'];
+const OCCASIONS = ['Festive', 'Party & Evening', 'Daily & Office'];
 const EMBROIDERIES = [
   'Zari',
   'Zardozi',
@@ -82,7 +82,7 @@ function applyLocalFilters(
   if (filters.size !== 'all') {
     list = list.filter((p) => p.sizes.includes(filters.size));
   }
-  if (filters.maxPrice && filters.maxPrice !== '30000' && !Number.isNaN(Number(filters.maxPrice))) {
+  if (filters.maxPrice && filters.maxPrice !== '5000' && !Number.isNaN(Number(filters.maxPrice))) {
     const max = Number(filters.maxPrice);
     list = list.filter((p) => p.effectivePriceInr <= max);
   }
@@ -137,7 +137,7 @@ export function ShopPage({
   const [embroidery, setEmbroidery] = useState('all');
   const [size, setSize] = useState('all');
   const [collection, setCollection] = useState(initialCollection);
-  const [maxPrice, setMaxPrice] = useState('30000');
+  const [maxPrice, setMaxPrice] = useState('5000');
   const [sort, setSort] = useState('newest');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
@@ -159,7 +159,7 @@ export function ShopPage({
       size: 'all',
       collection: initialCollection,
       search: '',
-      maxPrice: '30000',
+      maxPrice: '5000',
       sort: 'newest',
       inStockOnly: false,
     }),
@@ -212,7 +212,7 @@ export function ShopPage({
         if (size !== 'all') params.set('size', size);
         if (collection !== 'all') params.set('collection', collection);
         if (search.trim()) params.set('search', search.trim());
-        if (maxPrice && maxPrice !== '30000') params.set('maxPrice', maxPrice);
+        if (maxPrice && maxPrice !== '5000') params.set('maxPrice', maxPrice);
         params.set('sort', sort);
 
         const data = await apiRequest<{ products: Product[] }>(
@@ -287,7 +287,7 @@ export function ShopPage({
     setEmbroidery('all');
     setSize('all');
     setCollection('all');
-    setMaxPrice('30000');
+    setMaxPrice('5000');
     setSort('newest');
     setInStockOnly(false);
   }
@@ -300,11 +300,11 @@ export function ShopPage({
             {mode === 'collections' ? 'Curated Indian Ethnic Edits' : 'Complete Garment Catalog'}
           </p>
           <h1 className="mt-1 font-serif-display text-4xl font-semibold text-[#292323]">
-            {mode === 'collections' ? 'Seasonal & Bridal Collections' : 'Shop YOUNIQUE VASTRA'}
+            {mode === 'collections' ? 'Traditional Suit Collections' : 'Shop YOUNIQUE VASTRA'}
           </h1>
           <p className="mt-2 text-sm text-[#292323]/70">
-            Browse traditional salwar suits, Anarkalis, designer gowns, and bridal ensembles with
-            live stock, pricing, fabric, and embroidery specifications.
+            Browse straight-cut salwar suits, Punjabi Patiala sets, palazzo suits, salwar kameez,
+            and Anarkali suits priced from ₹1,500 to ₹5,000.
           </p>
         </div>
 
@@ -376,12 +376,13 @@ export function ShopPage({
         <div className="mt-8 space-y-6">
           <div className="flex flex-wrap gap-2">
             {[
-              { label: 'All Collections', occ: 'all', cat: 'all' },
+              { label: 'All Suit Collections', occ: 'all', cat: 'all' },
               { label: 'Salwar Suit Sets', occ: 'all', cat: 'salwar-suit-sets' },
-              { label: 'Wedding & Bridal', occ: 'Wedding', cat: 'wedding-bridal-collection' },
-              { label: 'Festive Couture', occ: 'Festive', cat: 'all' },
-              { label: 'Party & Reception', occ: 'Party & Evening', cat: 'all' },
-              { label: 'Office & Daily Ethnic', occ: 'Daily & Office', cat: 'all' },
+              { label: 'Salwar Kameez', occ: 'all', cat: 'salwar-kameez' },
+              { label: 'Anarkali Suits', occ: 'all', cat: 'anarkali-suits' },
+              { label: 'Festive Suits', occ: 'Festive', cat: 'all' },
+              { label: 'Party & Evening', occ: 'Party & Evening', cat: 'all' },
+              { label: 'Office & Daily Wear', occ: 'Daily & Office', cat: 'all' },
             ].map((preset) => (
               <button
                 key={preset.label}
@@ -568,9 +569,9 @@ export function ShopPage({
             </div>
             <input
               type="range"
-              min={2500}
-              max={30000}
-              step={500}
+              min={1500}
+              max={5000}
+              step={100}
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
               className="w-full accent-[#800020]"

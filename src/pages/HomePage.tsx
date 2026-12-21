@@ -184,7 +184,7 @@ export function HomePage({
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#292323]/80">
                 {content['hero_subtitle'] ||
-                  'From hand-embroidered Banarasi salwar suits, Punjabi Patiala ensembles, and 24-kali Anarkalis to bespoke bridal suits, every YOUNIQUE VASTRA garment honors India’s regional textile mastery.'}
+                  'Explore handcrafted straight-cut salwar suits, Punjabi Patiala sets, palazzo ensembles, churidar kameez, and flared Anarkali suits—exclusively suits priced from ₹1,500 to ₹5,000.'}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -193,7 +193,7 @@ export function HomePage({
                   onClick={() => onNavigateShop()}
                   className="inline-flex items-center gap-2 bg-[#800020] px-7 py-3.5 text-sm font-medium text-[#FFF8ED] hover:bg-[#5C1020] transition-colors whitespace-nowrap"
                 >
-                  <span>Explore Catalog</span>
+                  <span>Explore All Suits</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <button
@@ -205,10 +205,10 @@ export function HomePage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigateShop({ category: 'wedding-bridal-collection' })}
+                  onClick={() => onNavigateShop({ category: 'anarkali-suits' })}
                   className="inline-flex items-center gap-2 border border-[#C5A253] px-6 py-3.5 text-sm font-medium text-[#5C1020] hover:bg-[#F4EBDD] transition-colors whitespace-nowrap"
                 >
-                  <span>Bridal &amp; Wedding</span>
+                  <span>Anarkali Suits</span>
                 </button>
               </div>
             </div>
@@ -263,7 +263,7 @@ export function HomePage({
                   </div>
                   <div>
                     <p className="font-semibold text-[#5C1020]">Pan-India Dispatch</p>
-                    <p className="mt-0.5">48-hr dispatch · Free above ₹2,999</p>
+                    <p className="mt-0.5">48-hr dispatch · Free above ₹2,499</p>
                   </div>
                 </div>
               </div>
@@ -809,7 +809,7 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Wedding & Brand Philosophy + Testimonials */}
+      {/* Brand Philosophy + Testimonials */}
       <section className="border-y border-[#E8DCC8] bg-[#F4EBDD]/70">
         <div className="mx-auto max-w-7xl px-6 py-16 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-5">
@@ -818,17 +818,17 @@ export function HomePage({
             </p>
             <h2 className="font-serif-display text-3xl font-semibold text-[#292323]">
               {content['brand_story_title'] ||
-                'Rooted in Indian Textile Heritage, Tailored for Today'}
+                'Rooted in Indian Suit Heritage, Tailored for Today'}
             </h2>
             <p className="text-sm leading-relaxed text-[#292323]/80">
-              Every garment at YOUNIQUE VASTRA balances ceremonial grandeur with breathable day-long
-              wearability. We pair authentic weaves—Chanderi, Banarasi, Maheshwari, and Mulmul—with
-              transparent fabric disclosures, XS–XXL inclusive sizing, and artisanal finishing.
+              Every suit at YOUNIQUE VASTRA balances traditional elegance with breathable day-long
+              wearability—exclusively salwar suit sets, salwar kameez, and Anarkali suits priced
+              transparently between ₹1,500 and ₹5,000.
             </p>
             <ul className="space-y-3 pt-2 text-sm text-[#292323]/85">
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-[#800020] shrink-0 mt-0.5" />
-                <span>Curated edits for Haldi, Mehendi, Sangeet, Wedding, Office &amp; Daily wear</span>
+                <span>Curated suits for Festive, Party &amp; Evening, Office &amp; Daily wear</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-[#800020] shrink-0 mt-0.5" />
@@ -874,7 +874,7 @@ export function HomePage({
           Private Atelier Dispatches
         </p>
         <h2 className="mt-2 font-serif-display text-3xl font-semibold text-[#292323]">
-          Receive Seasonal &amp; Bridal Lookbook Releases
+          Receive Seasonal Suit Lookbook Releases
         </h2>
         <p className="mt-2 text-sm text-[#292323]/75">
           Early access to festive capsules, handloom restocks, and subscriber-only privileges.

@@ -638,7 +638,7 @@ accountRouter.post('/checkout/place-order', optionalAuth, async (req: AuthReques
 
       const netAfterDiscount = Math.max(0, subtotalInr - discountInr);
       const shippingInr =
-        normalizedDelivery === 'express' ? 249 : netAfterDiscount >= 2999 ? 0 : 149;
+        normalizedDelivery === 'express' ? 249 : netAfterDiscount >= 2499 ? 0 : 149;
       const totalInr = netAfterDiscount + shippingInr;
 
       const orderNumber = `YV-${Date.now().toString().slice(-6)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;

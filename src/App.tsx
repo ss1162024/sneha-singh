@@ -338,7 +338,7 @@ export default function App() {
           <div className="mx-auto max-w-7xl flex items-center justify-between gap-4">
             <p className="truncate">
               {bootstrap?.content['announcement_bar'] ||
-                'Complimentary Pan-India Shipping on Orders Above ₹2,999 · Traditional Indian Ethnic Wear'}
+                'Traditional Indian Suits Starting at ₹1,500 to ₹5,000 · Free Shipping Above ₹2,499'}
             </p>
             <div className="hidden md:flex items-center gap-4 shrink-0 text-[11px] text-[#E8DCC8]">
               <button
@@ -798,19 +798,19 @@ export default function App() {
               <li>
                 <button
                   type="button"
-                  onClick={() => navigateShop({ category: 'designer-gowns' })}
+                  onClick={() => navigateShop({ category: 'additional-collections' })}
                   className="hover:text-[#FFF8ED]"
                 >
-                  Designer Gowns
+                  Additional Collections
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => navigateShop({ category: 'wedding-bridal-collection' })}
+                  onClick={() => navigateShop()}
                   className="hover:text-[#FFF8ED]"
                 >
-                  Wedding &amp; Bridal
+                  All Traditional Suits
                 </button>
               </li>
             </ul>

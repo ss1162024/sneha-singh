@@ -39,8 +39,8 @@ export function WishlistPage({
             Your wishlist is currently empty
           </h2>
           <p className="mt-2 text-sm text-[#292323]/70">
-            Save your favorite salwar suits, Anarkalis, and bridal pieces while browsing to compare
-            fabrics and silhouettes later.
+            Save your favorite salwar suits, salwar kameez, and Anarkali suits while browsing to
+            compare fabrics and silhouettes later.
           </p>
           <button
             type="button"
