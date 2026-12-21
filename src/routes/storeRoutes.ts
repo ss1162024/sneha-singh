@@ -19,13 +19,18 @@ import { type AuthRequest, requireAuth } from '../middleware/auth.ts';
 
 export const storeRouter = Router();
 
-async function hydrateProducts(productRows: Array<typeof products.$inferSelect>) {
+async function hydrateProducts(
+  productRows: Array<typeof products.$inferSelect>,
+  prefetchedCats?: Array<typeof categories.$inferSelect>,
+) {
   if (productRows.length === 0) return [];
-  const allCats = await db.select().from(categories);
+  const allCats = prefetchedCats ?? (await db.select().from(categories));
   const catMap = new Map(allCats.map((c) => [c.id, c]));
 
-  const allVariants = await db.select().from(productVariants);
-  const allInv = await db.select().from(productInventory);
+  const [allVariants, allInv] = await Promise.all([
+    db.select().from(productVariants),
+    db.select().from(productInventory),
+  ]);
   const invMap = new Map(allInv.map((i) => [i.variantId, i]));
 
   const variantsByProduct = new Map<
@@ -84,10 +89,33 @@ storeRouter.get('/bootstrap', async (_req, res) => {
       }
     }
 
-    const hydrated = await hydrateProducts(activeProducts);
+    const hydrated = await hydrateProducts(activeProducts, cats);
+
+    const enrichedCategories = cats.map((cat) => {
+      const catProducts = hydrated.filter((p) => p.categoryId === cat.id);
+      const prices = catProducts.map((p) => p.effectivePriceInr);
+      return {
+        ...cat,
+        productCount: catProducts.length,
+        inStockCount: catProducts.filter((p) => p.inStock).length,
+        minPriceInr: prices.length > 0 ? Math.min(...prices) : null,
+        maxPriceInr: prices.length > 0 ? Math.max(...prices) : null,
+      };
+    });
+
+    const allPrices = hydrated.map((p) => p.effectivePriceInr);
+    const totalVariants = hydrated.reduce((acc, p) => acc + p.variants.length, 0);
+    const totalInStockUnits = hydrated.reduce((acc, p) => acc + p.totalStock, 0);
+    const lowStockProducts = hydrated.filter((p) =>
+      p.variants.some((v) => v.stockQuantity <= v.lowStockThreshold),
+    ).length;
+    const fabrics = Array.from(new Set(hydrated.map((p) => p.fabric))).sort();
+    const occasions = Array.from(new Set(hydrated.map((p) => p.occasion))).sort();
+
     res.json({
       content,
-      categories: cats,
+      categories: enrichedCategories,
+      products: hydrated,
       featured: hydrated.filter((p) => p.isFeatured).slice(0, 6),
       newArrivals: hydrated.filter((p) => p.isNewArrival).slice(0, 6),
       trending: hydrated.filter((p) => p.isTrending).slice(0, 6),
@@ -95,8 +123,23 @@ storeRouter.get('/bootstrap', async (_req, res) => {
       activeCoupons: activeCoupons.map((c) => ({
         code: c.code,
         description: c.description,
+        discountType: c.discountType,
+        discountValue: c.discountValue,
         minPurchaseInr: c.minPurchaseInr,
+        maxDiscountInr: c.maxDiscountInr,
       })),
+      summary: {
+        totalCategories: enrichedCategories.length,
+        totalProducts: hydrated.length,
+        totalVariants,
+        totalInStockUnits,
+        lowStockProducts,
+        minPriceInr: allPrices.length > 0 ? Math.min(...allPrices) : null,
+        maxPriceInr: allPrices.length > 0 ? Math.max(...allPrices) : null,
+        activeCouponCount: activeCoupons.length,
+        fabrics,
+        occasions,
+      },
     });
   } catch (err) {
     console.error('GET /api/store/bootstrap error:', err);

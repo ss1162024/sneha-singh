@@ -18,15 +18,27 @@ import { ProductDetailPage } from './pages/ProductDetailPage.tsx';
 import { RdReportPage } from './pages/RdReportPage.tsx';
 import { ShopPage } from './pages/ShopPage.tsx';
 import { WishlistPage } from './pages/WishlistPage.tsx';
-import type { AuthUser, CartEntry, Category, OrderRecord, PageRoute, Product } from './types.ts';
+import type {
+  AuthUser,
+  CartEntry,
+  Category,
+  OrderRecord,
+  PageRoute,
+  Product,
+  StoreCoupon,
+  StorefrontSummary,
+} from './types.ts';
 
 interface BootstrapResponse {
   content: Record<string, string>;
   categories: Category[];
+  products?: Product[];
   featured: Product[];
   newArrivals: Product[];
   trending: Product[];
   bestSellers: Product[];
+  activeCoupons?: StoreCoupon[];
+  summary?: StorefrontSummary;
 }
 
 export default function App() {
@@ -73,31 +85,35 @@ export default function App() {
       setLoadingStorefront(true);
       setLoadError(null);
 
-      const bootPromise = apiRequest<BootstrapResponse>('/api/store/bootstrap', { skipAuth: true });
-      const prodsPromise = apiRequest<{ products: Product[] }>('/api/store/products', {
-        skipAuth: true,
-      });
-
-      const boot = await bootPromise;
+      const boot = await apiRequest<BootstrapResponse>('/api/store/bootstrap', { skipAuth: true });
       if (!mountedRef.current) return;
 
-      setBootstrap({
+      const bootProducts = Array.isArray(boot?.products) ? boot.products : [];
+      const normalizedBoot: BootstrapResponse = {
         content: boot && typeof boot.content === 'object' && boot.content ? boot.content : {},
         categories: Array.isArray(boot?.categories) ? boot.categories : [],
+        products: bootProducts,
         featured: Array.isArray(boot?.featured) ? boot.featured : [],
         newArrivals: Array.isArray(boot?.newArrivals) ? boot.newArrivals : [],
         trending: Array.isArray(boot?.trending) ? boot.trending : [],
         bestSellers: Array.isArray(boot?.bestSellers) ? boot.bestSellers : [],
-      });
+        activeCoupons: Array.isArray(boot?.activeCoupons) ? boot.activeCoupons : [],
+        summary: boot?.summary,
+      };
+      setBootstrap(normalizedBoot);
 
-      prodsPromise
-        .then((prods) => {
-          if (!mountedRef.current) return;
-          setAllProducts(Array.isArray(prods?.products) ? prods.products : []);
-        })
-        .catch(() => {
-          // Keep existing product list if secondary wishlist catalog fetch fails
-        });
+      if (bootProducts.length > 0) {
+        setAllProducts(bootProducts);
+      } else {
+        apiRequest<{ products: Product[] }>('/api/store/products', { skipAuth: true })
+          .then((prods) => {
+            if (!mountedRef.current) return;
+            setAllProducts(Array.isArray(prods?.products) ? prods.products : []);
+          })
+          .catch(() => {
+            // Keep existing product list if secondary catalog fetch fails
+          });
+      }
     } catch (err) {
       if (!mountedRef.current) return;
       if (retriesLeft > 0) {
@@ -518,10 +534,13 @@ export default function App() {
           <HomePage
             content={bootstrap?.content ?? {}}
             categories={bootstrap?.categories ?? []}
+            products={allProducts.length > 0 ? allProducts : (bootstrap?.products ?? [])}
             featured={bootstrap?.featured ?? []}
             newArrivals={bootstrap?.newArrivals ?? []}
             trending={bootstrap?.trending ?? []}
             bestSellers={bootstrap?.bestSellers ?? []}
+            activeCoupons={bootstrap?.activeCoupons ?? []}
+            summary={bootstrap?.summary}
             wishlistIds={wishlistIds}
             loading={loadingStorefront && !bootstrap}
             loadError={loadError}

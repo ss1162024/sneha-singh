@@ -16,6 +16,32 @@ export interface Category {
   description: string;
   displayOrder: number;
   isActive: boolean;
+  productCount?: number;
+  inStockCount?: number;
+  minPriceInr?: number | null;
+  maxPriceInr?: number | null;
+}
+
+export interface StoreCoupon {
+  code: string;
+  description: string;
+  discountType?: string;
+  discountValue?: number;
+  minPurchaseInr: number;
+  maxDiscountInr?: number | null;
+}
+
+export interface StorefrontSummary {
+  totalCategories: number;
+  totalProducts: number;
+  totalVariants: number;
+  totalInStockUnits: number;
+  lowStockProducts: number;
+  minPriceInr: number | null;
+  maxPriceInr: number | null;
+  activeCouponCount: number;
+  fabrics: string[];
+  occasions: string[];
 }
 
 export interface ProductVariant {
