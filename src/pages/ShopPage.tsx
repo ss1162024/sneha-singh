@@ -91,6 +91,7 @@ export function ShopPage({
 
         const data = await apiRequest<{ products: Product[] }>(
           `/api/store/products?${params.toString()}`,
+          { skipAuth: true },
         );
         if (active) {
           const list = inStockOnly ? data.products.filter((p) => p.inStock) : data.products;

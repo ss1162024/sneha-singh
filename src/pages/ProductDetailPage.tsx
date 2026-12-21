@@ -45,6 +45,7 @@ export function ProductDetailPage({
       try {
         const data = await apiRequest<{ product: Product; reviews: ProductReview[] }>(
           `/api/store/products/${slug}`,
+          { skipAuth: true },
         );
         if (active) {
           setProduct(data.product);

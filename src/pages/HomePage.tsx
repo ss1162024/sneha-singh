@@ -12,6 +12,9 @@ interface HomePageProps {
   trending: Product[];
   bestSellers: Product[];
   wishlistIds: number[];
+  loading?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void;
   onNavigateShop: (opts?: { category?: string; occasion?: string; collection?: string }) => void;
   onOpenProduct: (slug: string) => void;
   onToggleWishlist: (productId: number) => void;
@@ -27,6 +30,9 @@ export function HomePage({
   trending,
   bestSellers,
   wishlistIds,
+  loading = false,
+  loadError = null,
+  onRetry,
   onNavigateShop,
   onOpenProduct,
   onToggleWishlist,
@@ -61,6 +67,7 @@ export function HomePage({
       const res = await apiRequest<{ message: string }>('/api/store/newsletter', {
         method: 'POST',
         body: JSON.stringify({ email: newsletterEmail }),
+        skipAuth: true,
       });
       setNewsletterStatus({ type: 'success', text: res.message });
       setNewsletterEmail('');
@@ -177,32 +184,66 @@ export function HomePage({
           </button>
         </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((cat, idx) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onNavigateShop({ category: cat.slug })}
-              className="group flex flex-col justify-between border border-[#E8DCC8] bg-[#FFFDF9] p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#800020]"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs text-[#800020]">
-                  <span className="font-mono-tabular">0{idx + 1}.</span>
-                  <span>Explore Category</span>
+        {categories.length === 0 ? (
+          loading ? (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="border border-[#E8DCC8] bg-[#FFFDF9] p-6 space-y-3 animate-pulse"
+                >
+                  <div className="h-3 w-20 bg-[#E8DCC8]" />
+                  <div className="h-6 w-2/3 bg-[#E8DCC8]" />
+                  <div className="h-4 w-full bg-[#F4EBDD]" />
+                  <div className="h-4 w-5/6 bg-[#F4EBDD]" />
                 </div>
-                <h3 className="mt-3 font-serif-display text-2xl font-semibold text-[#292323] group-hover:text-[#800020] transition-colors">
-                  {cat.name}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#292323]/75">
-                  {cat.description}
-                </p>
-              </div>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#800020]">
-                Browse {cat.name} <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </button>
-          ))}
-        </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-8 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/75 space-y-3">
+              <p>
+                {loadError ||
+                  'Categories are currently unavailable. Please retry once the server connects to the database.'}
+              </p>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="border border-[#800020] px-5 py-2 text-xs font-medium text-[#800020] hover:bg-[#800020] hover:text-[#FFF8ED] transition-colors"
+                >
+                  Retry Loading Catalog
+                </button>
+              )}
+            </div>
+          )
+        ) : (
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((cat, idx) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onNavigateShop({ category: cat.slug })}
+                className="group flex flex-col justify-between border border-[#E8DCC8] bg-[#FFFDF9] p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#800020]"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[#800020]">
+                    <span className="font-mono-tabular">0{idx + 1}.</span>
+                    <span>Explore Category</span>
+                  </div>
+                  <h3 className="mt-3 font-serif-display text-2xl font-semibold text-[#292323] group-hover:text-[#800020] transition-colors">
+                    {cat.name}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#292323]/75">
+                    {cat.description}
+                  </p>
+                </div>
+                <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#800020]">
+                  Browse {cat.name} <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Featured / New Arrivals / Trending / Best Sellers */}
@@ -242,18 +283,54 @@ export function HomePage({
           </div>
         </div>
 
-        <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {activeProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              isWishlisted={wishlistIds.includes(product.id)}
-              onOpenProduct={onOpenProduct}
-              onToggleWishlist={onToggleWishlist}
-              onQuickAdd={onQuickAdd}
-            />
-          ))}
-        </div>
+        {activeProducts.length === 0 ? (
+          loading ? (
+            <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="border border-[#E8DCC8] bg-[#FFFDF9] animate-pulse"
+                >
+                  <div className="aspect-[4/3] bg-[#F4EBDD] border-b border-[#E8DCC8]" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-3 w-1/2 bg-[#E8DCC8]" />
+                    <div className="h-5 w-4/5 bg-[#E8DCC8]" />
+                    <div className="h-4 w-1/3 bg-[#F4EBDD]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-8 border border-[#E8DCC8] bg-[#FFFDF9] p-8 text-center text-sm text-[#292323]/75 space-y-3">
+              <p>
+                {loadError ||
+                  'No products loaded yet. Confirm the full-stack server and database are running, then retry.'}
+              </p>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="border border-[#800020] px-5 py-2 text-xs font-medium text-[#800020] hover:bg-[#800020] hover:text-[#FFF8ED] transition-colors"
+                >
+                  Retry Loading Products
+                </button>
+              )}
+            </div>
+          )
+        ) : (
+          <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {activeProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                isWishlisted={wishlistIds.includes(product.id)}
+                onOpenProduct={onOpenProduct}
+                onToggleWishlist={onToggleWishlist}
+                onQuickAdd={onQuickAdd}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Wedding & Brand Philosophy + Testimonials */}

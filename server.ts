@@ -1,8 +1,8 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import { accountRouter } from './src/routes/accountRoutes.ts';
 import { adminRouter } from './src/routes/adminRoutes.ts';
 import { authRouter } from './src/routes/authRoutes.ts';
@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env['PORT']) || 3000;
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
@@ -38,6 +38,7 @@ async function startServer() {
   const isProd = process.env['NODE_ENV'] === 'production';
 
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -45,9 +46,17 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    const indexHtml = path.join(distDir, 'index.html');
+    if (!fs.existsSync(indexHtml)) {
+      console.error(`Production build missing at ${indexHtml}. Run "npm run build" before starting.`);
+    }
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.status(503).send('Application build not found. Please rebuild and redeploy.');
+      }
     });
   }
 

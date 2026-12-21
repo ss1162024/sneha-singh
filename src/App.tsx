@@ -1,7 +1,7 @@
 import { Menu, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiRequest, formatInr } from './lib/api.ts';
-import { auth } from './lib/firebase.ts';
+import { subscribeAuthState } from './lib/firebase.ts';
 import { AccountPage } from './pages/AccountPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { CartPage, CheckoutPage } from './pages/CartCheckoutPages.tsx';
@@ -58,17 +58,62 @@ export default function App() {
     description: string;
   } | null>(null);
 
-  async function loadStorefront() {
+  const [loadingStorefront, setLoadingStorefront] = useState(true);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  async function loadStorefront(retriesLeft = 1) {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+
+    let scheduledRetry = false;
     try {
+      setLoadingStorefront(true);
       setLoadError(null);
-      const [boot, prods] = await Promise.all([
-        apiRequest<BootstrapResponse>('/api/store/bootstrap'),
-        apiRequest<{ products: Product[] }>('/api/store/products'),
-      ]);
-      setBootstrap(boot);
-      setAllProducts(prods.products);
+
+      const bootPromise = apiRequest<BootstrapResponse>('/api/store/bootstrap', { skipAuth: true });
+      const prodsPromise = apiRequest<{ products: Product[] }>('/api/store/products', {
+        skipAuth: true,
+      });
+
+      const boot = await bootPromise;
+      if (!mountedRef.current) return;
+
+      setBootstrap({
+        content: boot && typeof boot.content === 'object' && boot.content ? boot.content : {},
+        categories: Array.isArray(boot?.categories) ? boot.categories : [],
+        featured: Array.isArray(boot?.featured) ? boot.featured : [],
+        newArrivals: Array.isArray(boot?.newArrivals) ? boot.newArrivals : [],
+        trending: Array.isArray(boot?.trending) ? boot.trending : [],
+        bestSellers: Array.isArray(boot?.bestSellers) ? boot.bestSellers : [],
+      });
+
+      prodsPromise
+        .then((prods) => {
+          if (!mountedRef.current) return;
+          setAllProducts(Array.isArray(prods?.products) ? prods.products : []);
+        })
+        .catch(() => {
+          // Keep existing product list if secondary wishlist catalog fetch fails
+        });
     } catch (err) {
+      if (!mountedRef.current) return;
+      if (retriesLeft > 0) {
+        scheduledRetry = true;
+        retryTimerRef.current = setTimeout(() => {
+          if (mountedRef.current) {
+            loadStorefront(retriesLeft - 1);
+          }
+        }, 1200);
+        return;
+      }
       setLoadError(err instanceof Error ? err.message : 'Unable to load storefront.');
+    } finally {
+      if (mountedRef.current && !scheduledRetry) {
+        setLoadingStorefront(false);
+      }
     }
   }
 
@@ -129,11 +174,18 @@ export default function App() {
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     loadStorefront();
-    const unsub = auth.onAuthStateChanged(() => {
+    const unsub = subscribeAuthState(() => {
       syncAuthSession();
     });
-    return () => unsub();
+    return () => {
+      mountedRef.current = false;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+      }
+      unsub();
+    };
   }, []);
 
   function navigateTo(next: PageRoute) {
@@ -446,39 +498,40 @@ export default function App() {
       </header>
 
       {loadError && (
-        <div className="bg-[#800020] text-[#FFF8ED] text-xs text-center py-2 px-4">
-          {loadError}
+        <div className="bg-[#800020] text-[#FFF8ED] text-xs px-4 py-2.5">
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-3">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => loadStorefront(1)}
+              className="border border-[#FFF8ED]/70 px-3 py-1 text-[11px] font-medium hover:bg-[#FFF8ED] hover:text-[#800020] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       )}
 
       {/* Main Content View */}
       <main className="flex-1">
-        {route === 'home' && bootstrap && (
+        {route === 'home' && (
           <HomePage
-            content={bootstrap.content}
-            categories={bootstrap.categories}
-            featured={bootstrap.featured}
-            newArrivals={bootstrap.newArrivals}
-            trending={bootstrap.trending}
-            bestSellers={bootstrap.bestSellers}
+            content={bootstrap?.content ?? {}}
+            categories={bootstrap?.categories ?? []}
+            featured={bootstrap?.featured ?? []}
+            newArrivals={bootstrap?.newArrivals ?? []}
+            trending={bootstrap?.trending ?? []}
+            bestSellers={bootstrap?.bestSellers ?? []}
             wishlistIds={wishlistIds}
+            loading={loadingStorefront && !bootstrap}
+            loadError={loadError}
+            onRetry={() => loadStorefront(1)}
             onNavigateShop={navigateShop}
             onOpenProduct={openProduct}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
             onOpenReport={() => navigateTo('rd-report')}
           />
-        )}
-
-        {route === 'home' && !bootstrap && !loadError && (
-          <div className="mx-auto max-w-7xl px-6 py-20 space-y-8">
-            <div className="h-72 border border-[#E8DCC8] bg-[#F4EBDD]/60 animate-pulse" />
-            <div className="grid gap-6 sm:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-64 border border-[#E8DCC8] bg-[#F4EBDD]/60 animate-pulse" />
-              ))}
-            </div>
-          </div>
         )}
 
         {(route === 'shop' || route === 'collections') && (

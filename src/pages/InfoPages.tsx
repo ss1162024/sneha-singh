@@ -89,6 +89,7 @@ export function ContactPage() {
       await apiRequest('/api/store/contact', {
         method: 'POST',
         body: JSON.stringify({ name, email, phone, subject, message }),
+        skipAuth: true,
       });
       setStatus({
         type: 'success',
@@ -248,6 +249,7 @@ export function TrackOrderPage({ initialOrderNumber = '' }: { initialOrderNumber
     try {
       const res = await apiRequest<{ order: NonNullable<typeof tracked> }>(
         `/api/store/track/${encodeURIComponent(num.trim())}`,
+        { skipAuth: true },
       );
       setTracked(res.order);
     } catch (err) {
