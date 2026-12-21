@@ -1,12 +1,14 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { LayoutGrid, List, Search, ShoppingBag, SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { ProductCard } from '../components/ProductCard.tsx';
-import { apiRequest } from '../lib/api.ts';
+import { apiRequest, formatInr } from '../lib/api.ts';
 import { filterBundledProducts } from '../lib/storefrontSnapshot.ts';
 import type { Category, Product } from '../types.ts';
 
 interface ShopPageProps {
   categories: Category[];
+  catalogProducts?: Product[];
+  dataSource?: 'preview' | 'live';
   initialCategory?: string;
   initialOccasion?: string;
   initialCollection?: string;
@@ -32,11 +34,93 @@ const FABRICS = [
 ];
 
 const OCCASIONS = ['Festive', 'Wedding', 'Party & Evening', 'Daily & Office'];
-const EMBROIDERIES = ['Zari', 'Zardozi', 'Gota Patti', 'Chikankari', 'Threadwork', 'Mirror Work', 'Minimal Piping'];
+const EMBROIDERIES = [
+  'Zari',
+  'Zardozi',
+  'Gota Patti',
+  'Chikankari',
+  'Threadwork',
+  'Mirror Work',
+  'Minimal Piping',
+];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+function applyLocalFilters(
+  source: Product[],
+  filters: {
+    category: string;
+    occasion: string;
+    fabric: string;
+    embroidery: string;
+    size: string;
+    collection: string;
+    search: string;
+    maxPrice: string;
+    sort: string;
+    inStockOnly: boolean;
+  },
+): Product[] {
+  let list = [...source];
+
+  if (filters.category !== 'all') {
+    list = list.filter(
+      (p) => p.categorySlug === filters.category || p.categoryName === filters.category,
+    );
+  }
+  if (filters.occasion !== 'all') {
+    list = list.filter((p) => p.occasion === filters.occasion);
+  }
+  if (filters.fabric !== 'all') {
+    list = list.filter((p) => p.fabric === filters.fabric);
+  }
+  if (filters.embroidery !== 'all') {
+    list = list.filter((p) => p.embroidery === filters.embroidery);
+  }
+  if (filters.collection !== 'all') {
+    list = list.filter((p) => p.collectionTag === filters.collection);
+  }
+  if (filters.size !== 'all') {
+    list = list.filter((p) => p.sizes.includes(filters.size));
+  }
+  if (filters.maxPrice && filters.maxPrice !== '30000' && !Number.isNaN(Number(filters.maxPrice))) {
+    const max = Number(filters.maxPrice);
+    list = list.filter((p) => p.effectivePriceInr <= max);
+  }
+  if (filters.search.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    list = list.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.fabric.toLowerCase().includes(q) ||
+        p.embroidery.toLowerCase().includes(q) ||
+        p.collectionTag.toLowerCase().includes(q) ||
+        p.occasion.toLowerCase().includes(q),
+    );
+  }
+  if (filters.inStockOnly) {
+    list = list.filter((p) => p.inStock);
+  }
+
+  if (filters.sort === 'price_asc') {
+    list.sort((a, b) => a.effectivePriceInr - b.effectivePriceInr);
+  } else if (filters.sort === 'price_desc') {
+    list.sort((a, b) => b.effectivePriceInr - a.effectivePriceInr);
+  } else if (filters.sort === 'bestsellers') {
+    list.sort((a, b) => Number(b.isBestSeller) - Number(a.isBestSeller));
+  } else if (filters.sort === 'popular') {
+    list.sort((a, b) => Number(b.isTrending) - Number(a.isTrending));
+  } else {
+    list.sort((a, b) => b.id - a.id);
+  }
+
+  return list;
+}
 
 export function ShopPage({
   categories,
+  catalogProducts,
+  dataSource = 'live',
   initialCategory = 'all',
   initialOccasion = 'all',
   initialCollection = 'all',
@@ -46,10 +130,6 @@ export function ShopPage({
   onToggleWishlist,
   onQuickAdd,
 }: ShopPageProps) {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [occasion, setOccasion] = useState(initialOccasion);
@@ -60,6 +140,36 @@ export function ShopPage({
   const [maxPrice, setMaxPrice] = useState('30000');
   const [sort, setSort] = useState('newest');
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+
+  const localBaseProducts = useMemo(
+    () =>
+      catalogProducts && catalogProducts.length > 0
+        ? catalogProducts
+        : filterBundledProducts({}),
+    [catalogProducts],
+  );
+
+  const [products, setProducts] = useState<Product[]>(() =>
+    applyLocalFilters(localBaseProducts, {
+      category: initialCategory,
+      occasion: initialOccasion,
+      fabric: 'all',
+      embroidery: 'all',
+      size: 'all',
+      collection: initialCollection,
+      search: '',
+      maxPrice: '30000',
+      sort: 'newest',
+      inStockOnly: false,
+    }),
+  );
+  const [syncing, setSyncing] = useState(false);
+  const [activeSource, setActiveSource] = useState<'live' | 'preview'>(dataSource);
+
+  useEffect(() => {
+    setActiveSource(dataSource);
+  }, [dataSource]);
 
   useEffect(() => {
     setCategory(initialCategory);
@@ -75,9 +185,24 @@ export function ShopPage({
 
   useEffect(() => {
     let active = true;
-    async function loadCatalog() {
-      setLoading(true);
-      setError(null);
+    const currentFilters = {
+      category,
+      occasion,
+      fabric,
+      embroidery,
+      size,
+      collection,
+      search,
+      maxPrice,
+      sort,
+      inStockOnly,
+    };
+
+    // Update immediately from available local/synced catalog so zero blank frames appear
+    setProducts(applyLocalFilters(localBaseProducts, currentFilters));
+
+    async function syncFromServer() {
+      setSyncing(true);
       try {
         const params = new URLSearchParams();
         if (category !== 'all') params.set('category', category);
@@ -94,37 +219,65 @@ export function ShopPage({
           `/api/store/products?${params.toString()}`,
           { skipAuth: true },
         );
-        if (active) {
+        if (active && Array.isArray(data?.products)) {
           const list = inStockOnly ? data.products.filter((p) => p.inStock) : data.products;
           setProducts(list);
+          setActiveSource('live');
         }
       } catch {
+        // Keep local canonical catalog data visible when API is unreachable
         if (active) {
-          setProducts(
-            filterBundledProducts({
-              category,
-              occasion,
-              fabric,
-              embroidery,
-              size,
-              collection,
-              search,
-              maxPrice: maxPrice && maxPrice !== '30000' ? Number(maxPrice) : undefined,
-              sort,
-              inStockOnly,
-            }),
-          );
-          setError(null);
+          setActiveSource('preview');
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) setSyncing(false);
       }
     }
-    loadCatalog();
+
+    syncFromServer();
     return () => {
       active = false;
     };
-  }, [category, occasion, fabric, embroidery, size, collection, search, maxPrice, sort, inStockOnly]);
+  }, [
+    category,
+    occasion,
+    fabric,
+    embroidery,
+    size,
+    collection,
+    search,
+    maxPrice,
+    sort,
+    inStockOnly,
+    localBaseProducts,
+  ]);
+
+  const catalogMetrics = useMemo(() => {
+    const totalUnits = products.reduce((acc, p) => acc + p.totalStock, 0);
+    const totalVariants = products.reduce((acc, p) => acc + p.variants.length, 0);
+    const prices = products.map((p) => p.effectivePriceInr);
+    const minPrice = prices.length > 0 ? Math.min(...prices) : null;
+    const maxPriceVal = prices.length > 0 ? Math.max(...prices) : null;
+    const uniqueFabrics = new Set(products.map((p) => p.fabric)).size;
+    return { totalUnits, totalVariants, minPrice, maxPriceVal, uniqueFabrics };
+  }, [products]);
+
+  const collectionBreakdown = useMemo(() => {
+    return categories.map((cat) => {
+      const catItems = localBaseProducts.filter((p) => p.categorySlug === cat.slug);
+      const prices = catItems.map((p) => p.effectivePriceInr);
+      const stockUnits = catItems.reduce((acc, p) => acc + p.totalStock, 0);
+      const fabrics = Array.from(new Set(catItems.map((p) => p.fabric))).slice(0, 3);
+      return {
+        ...cat,
+        count: catItems.length,
+        stockUnits,
+        minPrice: prices.length > 0 ? Math.min(...prices) : null,
+        maxPrice: prices.length > 0 ? Math.max(...prices) : null,
+        fabrics,
+      };
+    });
+  }, [categories, localBaseProducts]);
 
   function resetFilters() {
     setSearch('');
@@ -141,7 +294,7 @@ export function ShopPage({
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-12">
-      <div className="border-b border-[#E8DCC8] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#E8DCC8] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#800020]">
             {mode === 'collections' ? 'Curated Indian Ethnic Edits' : 'Complete Garment Catalog'}
@@ -150,11 +303,12 @@ export function ShopPage({
             {mode === 'collections' ? 'Seasonal & Bridal Collections' : 'Shop YOUNIQUE VASTRA'}
           </h1>
           <p className="mt-2 text-sm text-[#292323]/70">
-            Filter by silhouette, weave, hand embroidery, occasion, size, and budget. All sample pieces are labeled as demo catalog items.
+            Browse traditional salwar suits, Anarkalis, designer gowns, and bridal ensembles with
+            live stock, pricing, fabric, and embroidery specifications.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
             <Search className="h-4 w-4 text-[#292323]/45 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -180,31 +334,113 @@ export function ShopPage({
         </div>
       </div>
 
+      {/* Live Catalog Metrics Strip */}
+      <div className="mt-6 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border border-[#E8DCC8] bg-[#FFFDF9] p-4 text-xs">
+        <div>
+          <p className="uppercase tracking-wider text-[#292323]/60">Matching Styles</p>
+          <p className="mt-0.5 text-base font-semibold text-[#292323] tabular-nums">
+            {products.length}
+          </p>
+        </div>
+        <div>
+          <p className="uppercase tracking-wider text-[#292323]/60">SKU Variants</p>
+          <p className="mt-0.5 text-base font-semibold text-[#292323] tabular-nums">
+            {catalogMetrics.totalVariants}
+          </p>
+        </div>
+        <div>
+          <p className="uppercase tracking-wider text-[#292323]/60">In-Stock Units</p>
+          <p className="mt-0.5 text-base font-semibold text-[#800020] tabular-nums">
+            {catalogMetrics.totalUnits.toLocaleString('en-IN')} pcs
+          </p>
+        </div>
+        <div>
+          <p className="uppercase tracking-wider text-[#292323]/60">Price Range</p>
+          <p className="mt-0.5 text-base font-semibold text-[#292323] tabular-nums">
+            {catalogMetrics.minPrice !== null && catalogMetrics.maxPriceVal !== null
+              ? `${formatInr(catalogMetrics.minPrice)} – ${formatInr(catalogMetrics.maxPriceVal)}`
+              : '—'}
+          </p>
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          <p className="uppercase tracking-wider text-[#292323]/60">Fabrics · Source</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#5C1020] tabular-nums">
+            {catalogMetrics.uniqueFabrics} Fabrics ·{' '}
+            {syncing ? 'Syncing' : activeSource === 'live' ? 'Live Catalog' : 'Catalog Preview'}
+          </p>
+        </div>
+      </div>
+
+      {/* Collections Overview Cards (Collections Mode) */}
       {mode === 'collections' && (
-        <div className="mt-6 flex flex-wrap gap-2">
-          {[
-            { label: 'All Collections', occ: 'all', cat: 'all' },
-            { label: 'Wedding & Bridal', occ: 'Wedding', cat: 'wedding-bridal-collection' },
-            { label: 'Festive Couture', occ: 'Festive', cat: 'all' },
-            { label: 'Party & Reception', occ: 'Party & Evening', cat: 'all' },
-            { label: 'Office & Daily Ethnic', occ: 'Daily & Office', cat: 'all' },
-          ].map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => {
-                setOccasion(preset.occ);
-                setCategory(preset.cat);
-              }}
-              className={`px-4 py-2 text-xs font-medium border transition-colors ${
-                occasion === preset.occ && category === preset.cat
-                  ? 'bg-[#800020] text-[#FFF8ED] border-[#800020]'
-                  : 'bg-[#FFFDF9] text-[#292323] border-[#E8DCC8] hover:border-[#800020]'
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
+        <div className="mt-8 space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'All Collections', occ: 'all', cat: 'all' },
+              { label: 'Salwar Suit Sets', occ: 'all', cat: 'salwar-suit-sets' },
+              { label: 'Wedding & Bridal', occ: 'Wedding', cat: 'wedding-bridal-collection' },
+              { label: 'Festive Couture', occ: 'Festive', cat: 'all' },
+              { label: 'Party & Reception', occ: 'Party & Evening', cat: 'all' },
+              { label: 'Office & Daily Ethnic', occ: 'Daily & Office', cat: 'all' },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setOccasion(preset.occ);
+                  setCategory(preset.cat);
+                }}
+                className={`px-4 py-2 text-xs font-medium border transition-colors ${
+                  occasion === preset.occ && category === preset.cat
+                    ? 'bg-[#800020] text-[#FFF8ED] border-[#800020]'
+                    : 'bg-[#FFFDF9] text-[#292323] border-[#E8DCC8] hover:border-[#800020]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {collectionBreakdown.map((col, idx) => (
+              <button
+                key={col.id}
+                type="button"
+                onClick={() => {
+                  setCategory(col.slug);
+                  setOccasion('all');
+                }}
+                className={`text-left border p-5 transition-colors flex flex-col justify-between gap-3 ${
+                  category === col.slug
+                    ? 'border-[#800020] bg-[#F4EBDD]'
+                    : 'border-[#E8DCC8] bg-[#FFFDF9] hover:border-[#800020]'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-[#800020]">
+                    <span className="font-mono-tabular">0{idx + 1}.</span>
+                    <span className="tabular-nums text-[#292323]/70">
+                      {col.count} {col.count === 1 ? 'Style' : 'Styles'} ·{' '}
+                      {col.stockUnits.toLocaleString('en-IN')} pcs
+                    </span>
+                  </div>
+                  <h2 className="font-serif-display text-2xl font-semibold text-[#292323]">
+                    {col.name}
+                  </h2>
+                  <p className="text-xs text-[#292323]/75 leading-relaxed">{col.description}</p>
+                </div>
+
+                <div className="pt-2.5 border-t border-[#E8DCC8]/80 flex items-center justify-between text-xs gap-2">
+                  <span className="text-[#5C1020] truncate">
+                    {col.fabrics.join(', ') || 'Heritage weaves'}
+                  </span>
+                  <span className="font-semibold text-[#292323] tabular-nums whitespace-nowrap">
+                    {col.minPrice !== null ? `From ${formatInr(col.minPrice)}` : '—'}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -232,12 +468,15 @@ export function ShopPage({
               onChange={(e) => setCategory(e.target.value)}
               className="w-full border border-[#E8DCC8] bg-[#FFF8ED] px-3 py-2 text-sm"
             >
-              <option value="all">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="all">All Categories ({localBaseProducts.length})</option>
+              {categories.map((c) => {
+                const count = localBaseProducts.filter((p) => p.categorySlug === c.slug).length;
+                return (
+                  <option key={c.id} value={c.slug}>
+                    {c.name} ({count})
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -275,7 +514,7 @@ export function ShopPage({
 
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[#292323]/80">
-              Embroidery & Craft
+              Embroidery &amp; Craft
             </label>
             <select
               value={embroidery}
@@ -349,22 +588,44 @@ export function ShopPage({
           </label>
         </aside>
 
-        {/* Product Grid */}
+        {/* Product Grid / Catalog Data Table */}
         <div className="lg:col-span-9">
-          {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div
-                  key={n}
-                  className="h-96 border border-[#E8DCC8] bg-[#F4EBDD]/50 animate-pulse"
-                />
-              ))}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#292323]/70 tabular-nums">
+              Showing <strong className="text-[#292323]">{products.length}</strong>{' '}
+              {products.length === 1 ? 'garment' : 'garments'}
+              {collection !== 'all' ? ` in ${collection}` : ''}
+            </p>
+
+            <div className="inline-flex border border-[#E8DCC8] bg-[#FFFDF9] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium transition-colors ${
+                  viewMode === 'grid'
+                    ? 'bg-[#800020] text-[#FFF8ED]'
+                    : 'text-[#292323]/75 hover:text-[#292323]'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium transition-colors ${
+                  viewMode === 'table'
+                    ? 'bg-[#800020] text-[#FFF8ED]'
+                    : 'text-[#292323]/75 hover:text-[#292323]'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                <span>Catalog Table</span>
+              </button>
             </div>
-          ) : error ? (
-            <div className="border border-[#800020]/40 bg-[#FFFDF9] p-8 text-center">
-              <p className="text-sm text-[#800020]">{error}</p>
-            </div>
-          ) : products.length === 0 ? (
+          </div>
+
+          {products.length === 0 ? (
             <div className="border border-[#E8DCC8] bg-[#FFFDF9] p-12 text-center">
               <p className="font-serif-display text-2xl text-[#292323]">
                 No garments match those filter criteria
@@ -380,24 +641,107 @@ export function ShopPage({
                 Reset All Filters
               </button>
             </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  isWishlisted={wishlistIds.includes(product.id)}
+                  onOpenProduct={onOpenProduct}
+                  onToggleWishlist={onToggleWishlist}
+                  onQuickAdd={onQuickAdd}
+                />
+              ))}
+            </div>
           ) : (
-            <>
-              <p className="mb-4 text-xs text-[#292323]/65 tabular-nums">
-                Showing {products.length} {products.length === 1 ? 'garment' : 'garments'}
-              </p>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    isWishlisted={wishlistIds.includes(product.id)}
-                    onOpenProduct={onOpenProduct}
-                    onToggleWishlist={onToggleWishlist}
-                    onQuickAdd={onQuickAdd}
-                  />
-                ))}
-              </div>
-            </>
+            <div className="overflow-x-auto border border-[#E8DCC8] bg-[#FFFDF9]">
+              <table className="w-full min-w-[760px] text-left text-xs">
+                <thead className="bg-[#F4EBDD] border-b border-[#E8DCC8] text-[11px] uppercase tracking-wider text-[#5C1020]">
+                  <tr>
+                    <th className="py-3 px-4 font-semibold">SKU</th>
+                    <th className="py-3 px-4 font-semibold">Garment</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Fabric &amp; Craft</th>
+                    <th className="py-3 px-4 font-semibold">Occasion</th>
+                    <th className="py-3 px-4 font-semibold text-right">Stock</th>
+                    <th className="py-3 px-4 font-semibold text-right">Price</th>
+                    <th className="py-3 px-4 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8DCC8]/70">
+                  {products.map((p) => {
+                    const hasDiscount =
+                      p.discountPriceInr !== null && p.discountPriceInr < p.priceInr;
+                    return (
+                      <tr key={p.id} className="hover:bg-[#FFF8ED]/70 transition-colors">
+                        <td className="py-3 px-4 font-mono-tabular text-[#5C1020] whitespace-nowrap">
+                          {p.sku}
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => onOpenProduct(p.slug)}
+                            className="font-serif-display text-base font-semibold text-[#292323] hover:text-[#800020] text-left"
+                          >
+                            {p.name}
+                          </button>
+                          <p className="text-[11px] text-[#292323]/60">
+                            Sizes: {p.sizes.join(', ')}
+                          </p>
+                        </td>
+                        <td className="py-3 px-4 text-[#292323]/80 whitespace-nowrap">
+                          {p.categoryName}
+                        </td>
+                        <td className="py-3 px-4 text-[#292323]/80 whitespace-nowrap">
+                          {p.fabric} · {p.embroidery}
+                        </td>
+                        <td className="py-3 px-4 text-[#292323]/75 whitespace-nowrap">
+                          {p.occasion}
+                        </td>
+                        <td
+                          className={`py-3 px-4 text-right tabular-nums whitespace-nowrap font-medium ${
+                            p.totalStock <= 25 ? 'text-[#800020]' : 'text-[#1F4E3D]'
+                          }`}
+                        >
+                          {p.totalStock} pcs
+                        </td>
+                        <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                          <span className="font-semibold text-[#292323]">
+                            {formatInr(p.effectivePriceInr)}
+                          </span>
+                          {hasDiscount && (
+                            <span className="block text-[10px] line-through text-[#292323]/45">
+                              {formatInr(p.priceInr)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onOpenProduct(p.slug)}
+                              className="border border-[#C5A253] px-2 py-1 text-[11px] font-medium hover:border-[#800020] hover:text-[#800020]"
+                            >
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!p.inStock}
+                              onClick={() => onQuickAdd(p)}
+                              className="inline-flex items-center gap-1 bg-[#800020] px-2 py-1 text-[11px] font-medium text-[#FFF8ED] hover:bg-[#5C1020] disabled:opacity-40"
+                            >
+                              <ShoppingBag className="h-3 w-3" />
+                              <span>Add</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

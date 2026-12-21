@@ -568,7 +568,9 @@ export default function App() {
 
         {(route === 'shop' || route === 'collections') && (
           <ShopPage
-            categories={bootstrap?.categories ?? []}
+            categories={bootstrap.categories}
+            catalogProducts={allProducts}
+            dataSource={dataSource}
             initialCategory={shopPreset.category || 'all'}
             initialOccasion={shopPreset.occasion || 'all'}
             initialCollection={shopPreset.collection || 'all'}
